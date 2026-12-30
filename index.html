@@ -351,7 +351,7 @@ input[type=date].avg-select::-webkit-calendar-picker-indicator{filter:invert(0.7
 const ADMIN_PW = 'jp_ranking';
 // ===== 自動更新チェック =====
 // index.html を更新したら APP_VERSION も必ず変更すること（ホーム画面アプリの古いキャッシュ検知用）
-const APP_VERSION = '20261227-1';
+const APP_VERSION = '20261230-1';
 async function checkUpdate(){
   try{
     const res = await fetch('./index.html?t=' + Date.now(), {cache:'no-store'});
@@ -433,6 +433,7 @@ const CLAN_ALIASES = {
   "サークルCore": ["龍核_DRΛCore_", "アグメン帝国", "改名_ChinCore_", "白米_DRΛCome_", "クラン名LOST", "乂珍選組乂", "爆発崇拝教団", "とずCore"],
   "クレーム募集": ["龍核_DRΛCore_", "アグメン帝国", "改名_ChinCore_", "白米_DRΛCome_", "クラン名LOST", "乂珍選組乂", "爆発崇拝教団", "とずCore", "サークルCore"],
   "千乇卂尺": ["龍核_DRΛCore_", "アグメン帝国", "改名_ChinCore_", "白米_DRΛCome_", "クラン名LOST", "乂珍選組乂", "爆発崇拝教団", "とずCore", "サークルCore", "クレーム募集"],
+  "玉王_TamaKing_": ["龍核_DRΛCore_", "アグメン帝国", "改名_ChinCore_", "白米_DRΛCome_", "クラン名LOST", "乂珍選組乂", "爆発崇拝教団", "とずCore", "サークルCore", "クレーム募集", "千乇卂尺"],
   "いっぱち酒場": ["憩いの酒場"],
   "やまだJAPAN": ["やまだ家", "FCやまだ", "やまだ屋", "やまだ豕"],
   "やまだ家": ["FCやまだ", "やまだ屋", "やまだ豕", "やまだJAPAN"],
@@ -472,6 +473,10 @@ const CLAN_MERGES = {
   "月焔華": [
     {name: "あるてみす", date: "2026-08-10"},
     {name: "IgnisFloris", date: "2026-08-10"}
+  ],
+  "REGALIS": [
+    {name: "Siriusﷻ", date: "2026-12-29"},
+    {name: "覇弓戦盟", date: "2026-12-29", remains: true}
   ]
 };
 const PARTIAL_DATES = {"2026-04-25":["101-110 & 121-130","161-186"]};
