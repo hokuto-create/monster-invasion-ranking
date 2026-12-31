@@ -351,7 +351,7 @@ input[type=date].avg-select::-webkit-calendar-picker-indicator{filter:invert(0.7
 const ADMIN_PW = 'jp_ranking';
 // ===== 自動更新チェック =====
 // index.html を更新したら APP_VERSION も必ず変更すること（ホーム画面アプリの古いキャッシュ検知用）
-const APP_VERSION = '20261231-3';
+const APP_VERSION = '20261231-4';
 async function checkUpdate(){
   try{
     const res = await fetch('./index.html?t=' + Date.now(), {cache:'no-store'});
@@ -1048,21 +1048,17 @@ function openClanModal(clan,asOf){
   // 合併の表示は、どことどこがいつ合併したかを全て書く（合併後クランの合併前の名前も含める。あとで改名しても分かるように）
   const mergeLine=label=>`<div style="font-size:10px;color:#80b0f0;margin-top:3px;">⚭ ${label}</div>`;
   const eventLabel=(ev,showResult)=>`合併（${fmtDShort(ev.date)}）: ${ev.names.join(' ・ ')}${showResult&&!ev.names.includes(ev.result)?' → '+ev.result:''}`;
-  getMergeInfos(ownNames).forEach(merge=>{
-    const isTarget=getClanNames(clanName).includes(merge.target);
-    const evs=mergeEvents(merge.target,merge.sources);
-    if(isTarget){
-      evs.forEach(ev=>{ aliasHtml+=mergeLine(eventLabel(ev,false)); });
-    } else {
-      const src=merge.sources.find(s=>getClanNames(clanName).includes(s.name));
-      const ev=evs.find(v=>v.date===src.date);
-      aliasHtml+=mergeLine(eventLabel(ev,true));
-    }
-  });
+  // 系譜（改名＋合併）につながる合併を、連続した合併（A・B → C、C・D → E）も含めて日付順に全部出す
+  const shown=new Set(), evList=[];
+  const addEv=(target,ev)=>{ const k=target+'|'+ev.date; if(shown.has(k)) return; shown.add(k); evList.push({target,ev}); };
+  Object.entries(CLAN_MERGES)
+    .filter(([target,sources])=>mergeSegs(target,sources).some(m=>allNames.some(f=>segsOverlap(m,f))))
+    .forEach(([target,sources])=>mergeEvents(target,sources).forEach(ev=>addEv(target,ev)));
   getSplitInfos(clanName,ownNames).forEach(sp=>{
-    const ev=mergeEvents(sp.target,CLAN_MERGES[sp.target]).find(v=>v.date===sp.source.date);
-    aliasHtml+=mergeLine(eventLabel(ev,true));
+    addEv(sp.target,mergeEvents(sp.target,CLAN_MERGES[sp.target]).find(v=>v.date===sp.source.date));
   });
+  evList.sort((a,b)=>a.ev.date<b.ev.date?-1:a.ev.date>b.ev.date?1:0)
+    .forEach(({target,ev})=>{ aliasHtml+=mergeLine(eventLabel(ev,!getClanNames(clanName).includes(target))); });
   document.getElementById('modalTitle').innerHTML=clanName+`<span style="font-size:9px;color:#80b0f0;background:rgba(64,128,224,0.15);border:1px solid rgba(64,128,224,0.25);border-radius:3px;padding:1px 5px;margin-left:7px;vertical-align:middle;line-height:1;display:inline-flex;align-items:center;">${clanServer}</span>`;
   document.getElementById('modalSubtitle').innerHTML=`${isAll?'全体順位':`SV${selectedSv}内順位`}${aliasHtml}`;
   const body=document.getElementById('modalBody'); body.innerHTML='';
