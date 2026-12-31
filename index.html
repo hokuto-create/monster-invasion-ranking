@@ -351,7 +351,7 @@ input[type=date].avg-select::-webkit-calendar-picker-indicator{filter:invert(0.7
 const ADMIN_PW = 'jp_ranking';
 // ===== 自動更新チェック =====
 // index.html を更新したら APP_VERSION も必ず変更すること（ホーム画面アプリの古いキャッシュ検知用）
-const APP_VERSION = '20261231-2';
+const APP_VERSION = '20261231-3';
 async function checkUpdate(){
   try{
     const res = await fetch('./index.html?t=' + Date.now(), {cache:'no-store'});
@@ -954,6 +954,18 @@ function getMergeInfos(ownSegs){
     .filter(([target,sources])=>mergeSegs(target,sources).some(m=>ownSegs.some(f=>segsOverlap(m,f))))
     .map(([target,sources])=>({target,sources}));
 }
+// 合併1件を合流日ごとの出来事にする: {date, names: 合併したクラン（合流時点の名前）, result: 合併後の名前}
+// 合併後クランに合流日より前の記録があれば、その名前（合流前の最後の記録の表記）も合併したクランに含める
+function mergeEvents(target,sources){
+  return [...new Set(sources.map(s=>s.date))].sort().map(date=>{
+    const segs=lineageSegs(target,date);
+    const own=entries.filter(e=>segsHave(segs,e));
+    const before=own.filter(e=>e.date<date).sort((a,b)=>a.date<b.date?-1:1).pop();
+    const after=own.filter(e=>e.date>=date).sort((a,b)=>a.date<b.date?-1:1)[0];
+    const names=[...new Set([...(before?[before.clan]:[]),...sources.filter(s=>s.date===date).map(s=>s.name)])];
+    return {date,names,result:after?after.clan:target};
+  });
+}
 // remains 合併で分岐した後の系譜（残留メンバー側）なら、その分岐元の合併を返す
 function getSplitInfos(clanName,ownSegs){
   const names=getClanNames(clanName);
@@ -1033,19 +1045,23 @@ function openClanModal(clan,asOf){
   const aliases=getClanAliases(clanName);
   let aliasHtml='';
   if(aliases.length>0) aliasHtml=`<div style="font-size:10px;color:var(--muted);margin-top:3px;">旧名: ${aliases.join(' / ')}</div>`;
+  // 合併の表示は、どことどこがいつ合併したかを全て書く（合併後クランの合併前の名前も含める。あとで改名しても分かるように）
+  const mergeLine=label=>`<div style="font-size:10px;color:#80b0f0;margin-top:3px;">⚭ ${label}</div>`;
+  const eventLabel=(ev,showResult)=>`合併（${fmtDShort(ev.date)}）: ${ev.names.join(' ・ ')}${showResult&&!ev.names.includes(ev.result)?' → '+ev.result:''}`;
   getMergeInfos(ownNames).forEach(merge=>{
     const isTarget=getClanNames(clanName).includes(merge.target);
-    let label;
+    const evs=mergeEvents(merge.target,merge.sources);
     if(isTarget){
-      label='合併: '+merge.sources.map(s=>`${s.name}（${fmtDShort(s.date)}合併）`).join(' / ');
+      evs.forEach(ev=>{ aliasHtml+=mergeLine(eventLabel(ev,false)); });
     } else {
       const src=merge.sources.find(s=>getClanNames(clanName).includes(s.name));
-      label=`${fmtDShort(src.date)} に ${merge.target} と合併`;
+      const ev=evs.find(v=>v.date===src.date);
+      aliasHtml+=mergeLine(eventLabel(ev,true));
     }
-    aliasHtml+=`<div style="font-size:10px;color:#80b0f0;margin-top:3px;">⚭ ${label}</div>`;
   });
   getSplitInfos(clanName,ownNames).forEach(sp=>{
-    aliasHtml+=`<div style="font-size:10px;color:#80b0f0;margin-top:3px;">⚭ ${fmtDShort(sp.source.date)} に ${sp.target} と合併</div>`;
+    const ev=mergeEvents(sp.target,CLAN_MERGES[sp.target]).find(v=>v.date===sp.source.date);
+    aliasHtml+=mergeLine(eventLabel(ev,true));
   });
   document.getElementById('modalTitle').innerHTML=clanName+`<span style="font-size:9px;color:#80b0f0;background:rgba(64,128,224,0.15);border:1px solid rgba(64,128,224,0.25);border-radius:3px;padding:1px 5px;margin-left:7px;vertical-align:middle;line-height:1;display:inline-flex;align-items:center;">${clanServer}</span>`;
   document.getElementById('modalSubtitle').innerHTML=`${isAll?'全体順位':`SV${selectedSv}内順位`}${aliasHtml}`;
